@@ -57,7 +57,7 @@ describe('SeedBank im StoreProvider', () => {
 
 describe('SeedBank – Bearbeiten', () => {
   function editFirst() {
-    fireEvent.click(screen.getByRole('button', { name: '✏️' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ochsenherz bearbeiten' }))
   }
 
   it('füllt das Formular mit dem Saatgut und sperrt die Pflanzenwahl', () => {
@@ -115,6 +115,14 @@ describe('SeedBank – Bearbeiten', () => {
     fireEvent.click(screen.getByRole('button', { name: /Saatgut hinzufügen/ }))
     expect(screen.getByRole('combobox', { name: /Pflanze/ })).toHaveValue('tomate')
     expect(screen.getByRole('button', { name: 'Hinzufügen' })).toBeEnabled()
+  })
+
+  it('beschriftet den Bearbeiten-Button mit dem Pflanzennamen, wenn keine Sorte gesetzt ist', () => {
+    renderSeedBank()
+    fireEvent.click(screen.getByRole('button', { name: /Saatgut hinzufügen/ }))
+    fireEvent.change(screen.getByRole('combobox', { name: /Pflanze/ }), { target: { value: 'tomate' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Hinzufügen' }))
+    expect(screen.getByRole('button', { name: 'Tomate bearbeiten' })).toBeInTheDocument()
   })
 
   it('zeigt für abgelaufenes Saatgut ein Abzeichen', () => {

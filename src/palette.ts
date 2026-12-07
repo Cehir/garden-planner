@@ -35,6 +35,7 @@ export const RULER_COLOR = '#b3a892'
 /** Default color for newly drawn beds — must stay inside BED_COLORS. */
 export const DEFAULT_BED_COLOR = BED_COLORS[0]
 
+/** Deutsche Namen der Beetfarben – für-barrierefreie Beschriftung der Farb-Swatches. */
 export const BED_COLOR_NAMES: Record<string, string> = {
   '#7fb069': 'Grün',
   '#6fa3a8': 'Blau',
@@ -44,4 +45,16 @@ export const BED_COLOR_NAMES: Record<string, string> = {
   '#d07b4f': 'Orange',
   '#7b8f4f': 'Oliv',
   '#4f7bb0': 'Himmel',
+}
+
+/** Deutsche Namen der Pflanzenfarben – für barrierefreie Beschriftung der Farb-Swatches. */
+export const PLANT_COLOR_NAMES: Record<string, string> = {
+  '#3f7d43': 'Dunkelgrün',
+  '#7fb069': 'Grün',
+  '#d6364c': 'Rot',
+  '#e8822e': 'Orange',
+  '#e8a30f': 'Gelb',
+  '#8a7bb8': 'Violett',
+  '#d0527a': 'Rosa',
+  '#6fa3a8': 'Blau',
 }

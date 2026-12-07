@@ -126,6 +126,7 @@ export default function SeedBank() {
                 <button
                   type="button"
                   className="mini"
+                  aria-label={`${s.name || plant?.name || 'Unbekannt'} bearbeiten`}
                   onClick={(e) => {
                     e.stopPropagation()
                     startEdit(s)
