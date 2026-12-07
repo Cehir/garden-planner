@@ -1,12 +1,14 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { StoreProvider } from '../store'
 import { DEFAULT_PLANTS } from '../plants'
 import { canDoNow } from '../seasons'
 import PlantLibrary from './PlantLibrary'
 
-// Reale aktuelle Monatszahl (getMonth()+1) – Testdaten unabhängig davon
-const CURRENT_MONTH = new Date().getMonth() + 1
+// Eingefrorener Monat für den „Jetzt pflanzbar“-Test (Fix #51): Mai, damit der Test
+// monatuunabhängig läuft – der Katalog enthält im Mai beides, pflanz- UND
+// nicht-pflanzbare Pflanzen (im Dezember etwa gar keine pflanzbaren).
+const FROZEN_MONTH = 5
 
 // Kollisionssichere Textsuche: Wortgrenzen, damit z. B. "Lauch" nicht in "Schnittlauch" trifft
 function nameRegex(name: string) {
@@ -19,6 +21,12 @@ function countByName(name: string) {
 
 beforeEach(() => {
   localStorage.clear()
+  vi.useFakeTimers()
+  vi.setSystemTime(new Date(2026, FROZEN_MONTH - 1, 15))
+})
+
+afterEach(() => {
+  vi.useRealTimers()
 })
 
 function renderLibrary() {
@@ -38,9 +46,9 @@ describe('PlantLibrary – "Jetzt pflanzbar"-Filter', () => {
   })
 
   it('filtert auf Pflanzen, die im aktuellen Monat aussa- oder pflanztbar sind', () => {
-    // sanity: Katalog enthält mindestens eine pflanz- UND eine nicht-pflanzbare Pflanze
-    const included = DEFAULT_PLANTS.find((p) => canDoNow(p, CURRENT_MONTH))
-    const excluded = DEFAULT_PLANTS.find((p) => !canDoNow(p, CURRENT_MONTH))
+    // sanity: Katalog enthält im eingefrorenen Monat mindestens eine pflanz- UND eine nicht-pflanzbare Pflanze
+    const included = DEFAULT_PLANTS.find((p) => canDoNow(p, FROZEN_MONTH))
+    const excluded = DEFAULT_PLANTS.find((p) => !canDoNow(p, FROZEN_MONTH))
     expect(included).toBeTruthy()
     expect(excluded).toBeTruthy()
 
