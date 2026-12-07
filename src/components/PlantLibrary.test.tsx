@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { StoreProvider } from '../store'
 import { DEFAULT_PLANTS } from '../plants'
+import { PLANT_COLORS, PLANT_COLOR_NAMES } from '../palette'
 import { canDoNow } from '../seasons'
 import PlantLibrary from './PlantLibrary'
 
@@ -120,6 +121,16 @@ describe('PlantLibrary – Pflanzen-Formular', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Hinzufügen' }))
     expect(screen.queryByText('Neue Pflanze')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Mangold — Platzieren' })).toBeInTheDocument()
+  })
+
+  it('beschriftet die Farb-Swatches im Formular mit Namen (aria-label)', () => {
+    renderLibrary()
+    fireEvent.click(screen.getByRole('button', { name: /Pflanze hinzufügen/ }))
+    for (const c of PLANT_COLORS) {
+      expect(
+        screen.getByRole('button', { name: `Farbe ${PLANT_COLOR_NAMES[c] ?? c}` }),
+      ).toBeInTheDocument()
+    }
   })
 
   it('übernimmt beim Bearbeiten den alten Namen, wenn das Feld leer ist', () => {

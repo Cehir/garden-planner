@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { LightRequirement, MonthRange, Plant, PlantFamily, SoilType } from '../../types'
 import { FAMILY_LABELS, LIGHT_LABELS, SOIL_LABELS } from '../../types'
-import { PLANT_COLORS } from '../../palette'
+import { PLANT_COLORS, PLANT_COLOR_NAMES } from '../../palette'
 import { SOIL_ICONS } from './PlantMeta'
 import { RangeListField } from './RangeFields'
 
@@ -95,6 +95,7 @@ export default function PlantForm({ plant, onSave, onCancel, onDelete, mode }: P
               className={form.color === c ? 'swatch active' : 'swatch'}
               style={{ background: c }}
               onClick={() => set('color', c)}
+              aria-label={`Farbe ${PLANT_COLOR_NAMES[c] ?? c}`}
             />
           ))}
         </div>
