@@ -46,6 +46,22 @@ test.describe('Editor: Beete', () => {
   }
 })
 
+test.describe('Editor: Tastenkürzel', () => {
+  test('lässt Einzelbuchstaben in Eingabefeldern ohne Werkzeugwechsel durch (#26)', async ({ page, seedState }) => {
+    await seedState({ beds: [bed] })
+    await page.goto('/')
+
+    await page.getByLabel('Name').click()
+    await page.keyboard.type('beet')
+
+    // Ohne den Fix wäre beim Tippen das Beet-Werkzeug aktiv und der Zug
+    // würde unter (100, 100) ein zweites Beet zeichnen.
+    await dragBy(page, await toScreen(page, { x: 100, y: 100 }), 200, 120)
+
+    expect((await savedState(page)).beds).toHaveLength(1)
+  })
+})
+
 test.describe('Editor: Pflanzen', () => {
   test('setzt die in der Bibliothek gewählte Pflanze ins Beet', async ({ page, seedState }) => {
     await seedState({ beds: [bed] })

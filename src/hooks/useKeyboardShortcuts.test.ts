@@ -73,6 +73,32 @@ describe('useKeyboardShortcuts', () => {
     input.remove()
   })
 
+  it('lässt Einzelbuchstaben-Kürzel in Eingabefeldern unberührt (Fix #26)', () => {
+    const { handlers } = setup()
+    const input = document.createElement('input')
+    document.body.appendChild(input)
+    fireEvent.keyDown(input, { key: 'b' })
+    fireEvent.keyDown(input, { key: 'V' })
+    fireEvent.keyDown(input, { key: 'p' })
+    fireEvent.keyDown(input, { key: 'f' })
+    expect(handlers.onSelectTool).not.toHaveBeenCalled()
+    expect(handlers.onFit).not.toHaveBeenCalled()
+    // Esc bleibt in Eingabefeldern bewusst erlaubt (Auswahl verwerfen)
+    fireEvent.keyDown(input, { key: 'Escape' })
+    expect(handlers.onEscape).toHaveBeenCalledTimes(1)
+    input.remove()
+  })
+
+  it('ignoriert Einzelbuchstaben-Kürzel mit Strg/Meta/Alt (Strg+V ist Einfügen, Fix #26)', () => {
+    const { handlers } = setup()
+    fireEvent.keyDown(window, { key: 'v', ctrlKey: true })
+    fireEvent.keyDown(window, { key: 'b', metaKey: true })
+    fireEvent.keyDown(window, { key: 'p', altKey: true })
+    fireEvent.keyDown(window, { key: 'f', ctrlKey: true })
+    expect(handlers.onSelectTool).not.toHaveBeenCalled()
+    expect(handlers.onFit).not.toHaveBeenCalled()
+  })
+
   it('nutzt nach einem Re-Render die neuen Handler', () => {
     const { handlers } = setup()
     const first = vi.fn()

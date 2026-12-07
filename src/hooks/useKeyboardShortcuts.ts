@@ -56,9 +56,15 @@ export function useKeyboardShortcuts(handlers: KeyboardShortcutHandlers) {
         return
       }
       if (isDelete) h.onDeleteSelected()
+      // Esc bleibt bewusst auch in Eingabefeldern aktiv: es verwirft Auswahl/pflanzende
+      // Pflanze als „Fluchttür“ (native Textfelder haben nichts anzubieten, das Esc stört).
       else if (e.key === 'Escape') h.onEscape()
-      else if (Object.hasOwn(TOOL_KEYS, key)) h.onSelectTool(TOOL_KEYS[key])
-      else if (key === 'f') h.onFit()
+      // Einzelbuchstaben-Kürzel nur außerhalb von Eingabefeldern und ohne Modifikatoren,
+      // damit z. B. Strg+V Einfügen ist und ein „b“ im Pflanzennamen kein Beet-Werkzeug schaltet.
+      else if (!typing && !mod && !e.altKey) {
+        if (Object.hasOwn(TOOL_KEYS, key)) h.onSelectTool(TOOL_KEYS[key])
+        else if (key === 'f') h.onFit()
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
