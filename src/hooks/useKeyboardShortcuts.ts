@@ -24,6 +24,30 @@ export function isTypingTarget(target: EventTarget | null): boolean {
   )
 }
 
+/** Eingabetypen, die keine Buchstaben aufnehmen – dort dürfen V/B/P/F weiter schalten. */
+const NON_TEXT_INPUT_TYPES = new Set([
+  'checkbox',
+  'radio',
+  'range',
+  'button',
+  'submit',
+  'reset',
+  'file',
+  'color',
+  'image',
+])
+
+/**
+ * Fokus liegt in einem Feld, das Buchstaben verarbeitet (Text, Textarea, Auswahlliste mit
+ * Tipp-Suche, contenteditable) – dort würden Einzelbuchstaben-Kürzel das Tippen stören.
+ * Checkboxen u. Ä. zählen nicht dazu (#26).
+ */
+export function acceptsLetters(target: EventTarget | null): boolean {
+  if (!isTypingTarget(target)) return false
+  const el = target as HTMLElement
+  return !(el.tagName === 'INPUT' && NON_TEXT_INPUT_TYPES.has((el as HTMLInputElement).type))
+}
+
 /** Globale Tastenkürzel: V/B/P Werkzeuge, F einpassen, Esc, Entf, Undo/Redo. */
 export function useKeyboardShortcuts(handlers: KeyboardShortcutHandlers) {
   // Immer die aktuellen Handler nutzen, ohne den Listener bei jedem Render neu zu registrieren
@@ -57,11 +81,11 @@ export function useKeyboardShortcuts(handlers: KeyboardShortcutHandlers) {
       }
       if (isDelete) h.onDeleteSelected()
       // Esc bleibt bewusst auch in Eingabefeldern aktiv: es verwirft Auswahl/pflanzende
-      // Pflanze als „Fluchttür“ (native Textfelder haben nichts anzubieten, das Esc stört).
+      // Pflanze als „Fluchttür“.
       else if (e.key === 'Escape') h.onEscape()
-      // Einzelbuchstaben-Kürzel nur außerhalb von Eingabefeldern und ohne Modifikatoren,
+      // Einzelbuchstaben-Kürzel nur außerhalb von Textfeldern und ohne Modifikatoren,
       // damit z. B. Strg+V Einfügen ist und ein „b“ im Pflanzennamen kein Beet-Werkzeug schaltet.
-      else if (!typing && !mod && !e.altKey) {
+      else if (!acceptsLetters(e.target) && !mod && !e.altKey) {
         if (Object.hasOwn(TOOL_KEYS, key)) h.onSelectTool(TOOL_KEYS[key])
         else if (key === 'f') h.onFit()
       }
