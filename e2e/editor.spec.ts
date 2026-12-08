@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test'
 import { currentYear as year, expect, sampleBed as bed, sampleTomato as tomato, test } from './fixtures'
 import { bedGroup, centerOf, clickAt, dragBy, plantGroup, savedState, toScreen } from './editor'
 
@@ -44,6 +45,41 @@ test.describe('Editor: Beete', () => {
       expect((await savedState(page)).beds[0]).toMatchObject(expected)
     })
   }
+})
+
+test.describe('Editor: Tastenkürzel', () => {
+  const toolButton = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
+
+  test('lässt Einzelbuchstaben in Eingabefeldern ohne Werkzeugwechsel durch (#26)', async ({ page, seedState }) => {
+    await seedState({ beds: [bed] })
+    await page.goto('/')
+
+    const nameField = page.getByRole('textbox', { name: 'Name', exact: true })
+    await nameField.fill('')
+    await nameField.pressSequentially('beet')
+
+    await expect(nameField).toHaveValue('beet')
+    await expect(toolButton(page, 'Auswählen / Verschieben')).toHaveClass(/\bactive\b/)
+    await expect(toolButton(page, 'Beet zeichnen')).not.toHaveClass(/\bactive\b/)
+
+    // Ohne den Fix wäre beim Tippen das Beet-Werkzeug aktiv und der Zug
+    // würde unter (100, 100) ein zweites Beet zeichnen.
+    await dragBy(page, await toScreen(page, { x: 100, y: 100 }), 200, 120)
+
+    await expect(page.getByRole('group', { name: /^Beet: / })).toHaveCount(1)
+    expect((await savedState(page)).beds).toHaveLength(1)
+  })
+
+  test('schaltet Werkzeuge auch bei fokussierter Checkbox (#26)', async ({ page }) => {
+    await page.goto('/')
+
+    const checkbox = page.getByRole('checkbox', { name: /Jetzt pflanzbar/ })
+    await checkbox.check()
+    await expect(checkbox).toBeFocused()
+    await page.keyboard.press('b')
+
+    await expect(toolButton(page, 'Beet zeichnen')).toHaveClass(/\bactive\b/)
+  })
 })
 
 test.describe('Editor: Pflanzen', () => {

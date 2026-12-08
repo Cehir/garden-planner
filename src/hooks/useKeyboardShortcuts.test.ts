@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, renderHook } from '@testing-library/react'
-import { isTypingTarget, useKeyboardShortcuts } from './useKeyboardShortcuts'
+import { acceptsLetters, isTypingTarget, useKeyboardShortcuts } from './useKeyboardShortcuts'
 
 function setup() {
   const handlers = {
@@ -25,6 +25,33 @@ describe('isTypingTarget', () => {
   it('ignoriert andere Elemente und null', () => {
     expect(isTypingTarget(document.createElement('div'))).toBe(false)
     expect(isTypingTarget(null)).toBe(false)
+  })
+})
+
+function inputOfType(type: string) {
+  const input = document.createElement('input')
+  input.type = type
+  return input
+}
+
+function editableDiv() {
+  const div = document.createElement('div')
+  div.contentEditable = 'true'
+  return div
+}
+
+describe('acceptsLetters', () => {
+  it('gilt für Felder, die Buchstaben verarbeiten', () => {
+    for (const type of ['text', 'search', 'number', 'date']) expect(acceptsLetters(inputOfType(type))).toBe(true)
+    expect(acceptsLetters(document.createElement('textarea'))).toBe(true)
+    expect(acceptsLetters(document.createElement('select'))).toBe(true)
+  })
+
+  it('gilt nicht für Checkboxen, Buttons u. Ä. und Nicht-Felder', () => {
+    const types = ['checkbox', 'radio', 'range', 'button', 'submit', 'reset', 'file', 'color']
+    expect(types.filter((type) => acceptsLetters(inputOfType(type)))).toEqual([])
+    expect(acceptsLetters(document.createElement('div'))).toBe(false)
+    expect(acceptsLetters(null)).toBe(false)
   })
 })
 
@@ -71,6 +98,52 @@ describe('useKeyboardShortcuts', () => {
     expect(handlers.onDeleteSelected).not.toHaveBeenCalled()
     expect(handlers.onUndo).not.toHaveBeenCalled()
     input.remove()
+  })
+
+  const letterFields: [string, () => HTMLElement][] = [
+    ['Textfeld', () => inputOfType('text')],
+    ['Suchfeld', () => inputOfType('search')],
+    ['Textarea', () => document.createElement('textarea')],
+    ['Auswahlliste', () => document.createElement('select')],
+    ['contenteditable', editableDiv],
+  ]
+  for (const [name, create] of letterFields) {
+    it(`lässt Einzelbuchstaben-Kürzel im ${name} unberührt (Fix #26)`, () => {
+      const { handlers } = setup()
+      const field = create()
+      document.body.appendChild(field)
+      fireEvent.keyDown(field, { key: 'b' })
+      fireEvent.keyDown(field, { key: 'V' })
+      fireEvent.keyDown(field, { key: 'p' })
+      fireEvent.keyDown(field, { key: 'f' })
+      expect(handlers.onSelectTool).not.toHaveBeenCalled()
+      expect(handlers.onFit).not.toHaveBeenCalled()
+      // Esc bleibt in Eingabefeldern bewusst erlaubt (Auswahl verwerfen)
+      fireEvent.keyDown(field, { key: 'Escape' })
+      expect(handlers.onEscape).toHaveBeenCalledTimes(1)
+      field.remove()
+    })
+  }
+
+  it('schaltet Werkzeuge weiter, wenn eine Checkbox fokussiert ist (#26)', () => {
+    const { handlers } = setup()
+    const checkbox = inputOfType('checkbox')
+    document.body.appendChild(checkbox)
+    fireEvent.keyDown(checkbox, { key: 'b' })
+    fireEvent.keyDown(checkbox, { key: 'f' })
+    expect(handlers.onSelectTool).toHaveBeenCalledWith('bed')
+    expect(handlers.onFit).toHaveBeenCalledTimes(1)
+    checkbox.remove()
+  })
+
+  it('ignoriert Einzelbuchstaben-Kürzel mit Strg/Meta/Alt (Strg+V ist Einfügen, Fix #26)', () => {
+    const { handlers } = setup()
+    fireEvent.keyDown(window, { key: 'v', ctrlKey: true })
+    fireEvent.keyDown(window, { key: 'b', metaKey: true })
+    fireEvent.keyDown(window, { key: 'p', altKey: true })
+    fireEvent.keyDown(window, { key: 'f', ctrlKey: true })
+    expect(handlers.onSelectTool).not.toHaveBeenCalled()
+    expect(handlers.onFit).not.toHaveBeenCalled()
   })
 
   it('nutzt nach einem Re-Render die neuen Handler', () => {
